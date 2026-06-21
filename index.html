@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عائلة منصر - DeutschFamilie | نظام العائلة الذكي</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <!-- CryptoJS للتشفير -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #F9F7F3;
+            --card: #FFFFFF;
+            --primary: #1B3A5C;
+            --primary-light: #2A5A8C;
+            --gold: #C9A96E;
+            --gold-light: #D4B87A;
+            --text: #2C2C2C;
+            --text-light: #666;
+            --success: #4A7C59;
+            --error: #C26A6A;
+            --warning: #D4A84B;
+            --shadow: 0 8px 32px rgba(201, 169, 110, 0.15);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.15);
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-dark: rgba(255, 255, 255, 0.9);
+            --border: 1px solid rgba(201, 169, 110, 0.25);
+            --radius: 20px;
+            --radius-sm: 12px;
+            --radius-xs: 8px;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --font-size-sm: 13px;
+            --font-size-md: 15px;
+            --font-size-lg: 18px;
+            --font-size-xl: 24px;
+            --font-size-2xl: 30px;
+            --transition: all 0.3s ease;
+        }
+
+        .dark-mode {
+            --bg: #1A1D23;
+            --card: #252830;
+            --text: #E8E6E3;
+            --text-light: #AAA;
+            --glass: rgba(37, 40, 48, 0.8);
+            --glass-dark: rgba(30, 33, 40, 0.95);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+            --border: 1px solid rgba(201, 169, 110, 0.15);
+        }
+
+        /* تخصيصات الألوان من المدير */
+        .theme-custom {
+            --primary: var(--admin-primary, #1B3A5C);
+            --gold: var(--admin-gold, #C9A96E);
+            --bg: var(--admin-bg, #F9F7F3);
+            --card: var(--admin-card, #FFFFFF);
+            --text: var(--admin-text, #2C2C2C);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: radial-gradient(ellipse at top right, rgba(201, 169, 110, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom left, rgba(27, 58, 92, 0.06) 0%, transparent 50%);
+            transition: var(--transition);
+        }
+
+        /* ============ تسجيل الدخول ============ */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: var(--border);
+            border-radius: var(--radius);
+            padding: 50px 40px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            animation: floatIn 0.7s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--gold), var(--primary));
+            background-size: 200% 100%;
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        @keyframes floatIn {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            font-size: 55px;
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .title-ar {
+            font-size: var(--font-size-2xl);
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+        .title-de {
+            font-size: var(--font-size-md);
+            color: var(--gold);
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+        }
+        .subtitle {
+            font-size: var(--font-size-sm);
+            color: var(--text-light);
+            margin-bottom: 25px;
+            opacity: 0.8;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+            text-align: right;
+        }
+        .input-group label {
+            display: block;
+            font-size: var(--font-size-sm);
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--primary);
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(201, 169, 110, 0.3);
+            background: var(--card);
+            color: var(--text);
+            font-size: var(--font-size-md);
+            transition: var(--transition);
+            outline: none;
+            font-family: var(--font-main);
+        }
+        .input-group input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.1);
+        }
+        .input-group input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border-radius: var(--radius-sm);
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font-main);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 6px 20px rgba(27, 58, 92, 0.3);
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(27, 58, 92, 0.45);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            color: white;
+            box-shadow: 0 6px 20px rgba(201, 169, 110, 0.3);
+        }
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(201, 169, 110, 0.45);
+        }
+        .btn-sm {
+            width: auto;
+            padding: 8px 18px;
+            font-size: var(--font-size-sm);
+            border-radius: var(--radius-xs);
+        }
+        .btn-danger {
+            background: var(--error);
+            color: white;
+        }
+        .btn-danger:hover:not(:disabled) {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: var(--primary);
+            color: white;
+        }
+
+        .error-msg {
+            color: var(--error);
+            font-size: var(--font-size-sm);
+            margin-top: 8px;
+            display: none;
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ============ التطبيق الرئيسي ============ */
+        .app-container {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .topbar {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: var(--border);
+            flex-shrink: 0;
+            gap: 10px;
+        }
+        .topbar .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .topbar .brand span {
+            font-size: var(--font-size-xl);
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .topbar .badge {
+            background: var(--gold);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .topbar-icons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: var(--card);
+            cursor: pointer;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: var(--transition);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .icon-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+        .icon-btn.has-notification::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 8px;
+            height: 8px;
+            background: var(--error);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: var(--border);
+            padding: 20px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+        .sidebar .menu-item {
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            user-select: none;
+        }
+        .sidebar .menu-item:hover {
+            background: rgba(201, 169, 110, 0.1);
+        }
+        .sidebar .menu-item.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(27, 58, 92, 0.3);
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        .msg {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            animation: msgIn 0.35s ease-out;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.6;
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .msg.mine {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            align-self: flex-end;
+            border-bottom-left-radius: 6px;
+        }
+        .msg.other {
+            background: var(--card);
+            align-self: flex-start;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+        .msg .sender {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            opacity: 0.8;
+        }
+        .msg .time {
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 4px;
+            text-align: left;
+        }
+        .msg img {
+            max-width: 250px;
+            border-radius: var(--radius-xs);
+            margin-top: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .msg img:hover {
+            transform: scale(1.05);
+        }
+        .msg audio {
+            margin-top: 6px;
+            width: 200px;
+        }
+        .msg-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .msg-actions button {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: var(--radius-xs);
+            border: none;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.25);
+            color: inherit;
+            font-weight: 600;
+            transition: var(--transition);
+            font-family: var(--font-main);
+        }
+        .msg-actions button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.45);
+        }
+        .translation-box {
+            background: rgba(201, 169, 110, 0.15);
+            padding: 8px 12px;
+            border-radius: var(--radius-xs);
+            margin-top: 6px;
+            font-size: var(--font-size-sm);
+            border-right: 3px solid var(--gold);
+        }
+
+        .chat-input-area {
+            padding: 14px 20px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: var(--border);
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+        .chat-input-area textarea {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(201, 169, 110, 0.3);
+            background: var(--card);
+            color: var(--text);
+            font-size: var(--font-size-md);
+            resize: none;
+            height: 48px;
+            max-height: 120px;
+            outline: none;
+            font-family: var(--font-main);
+            transition: var(--transition);
+        }
+        .chat-input-area textarea:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.1);
+        }
+        .chat-input-area textarea:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--gold);
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:hover:not(:disabled) {
+            background: var(--primary);
+            transform: scale(1.08);
+        }
+
+        /* ============ لوحات المحتوى ============ */
+        .content-panel {
+            display: none;
+            padding: 25px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .content-panel h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: var(--font-size-xl);
+        }
+        .content-panel h3 {
+            color: var(--primary);
+            margin-bottom: 14px;
+            font-size: var(--font-size-lg);
+        }
+
+        /* ============ بطاقات ============ */
+        .card {
+            background: var(--card);
+            padding: 25px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: var(--border);
+        }
+        .member-card {
+            background: var(--card);
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: var(--transition);
+        }
+        .member-card:hover {
+            box-shadow: var(--shadow);
+        }
+        .member-card .name {
+            font-weight: 700;
+        }
+        .member-card .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ============ تنسيقات الإدارة ============ */
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .row input, .row select {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px;
+            border-radius: var(--radius-xs);
+            border: 1px solid #ddd;
+            outline: none;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+            transition: var(--transition);
+        }
+        .row input:focus, .row select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.1);
+        }
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+        .color-picker label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+        }
+        .color-picker input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+        }
+
+        /* ============ الاختبارات ============ */
+        .quiz-card {
+            background: var(--card);
+            padding: 30px;
+            border-radius: var(--radius);
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .quiz-card .word {
+            font-size: 40px;
+            font-weight: 800;
+            color: var(--gold);
+            margin: 20px 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .quiz-option {
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            border: 2px solid rgba(201, 169, 110, 0.3);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: var(--transition);
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+        }
+        .quiz-option:hover:not(.correct):not(.wrong) {
+            border-color: var(--gold);
+            background: rgba(201, 169, 110, 0.08);
+            transform: translateY(-2px);
+        }
+        .quiz-option.correct {
+            background: var(--success) !important;
+            color: white !important;
+            border-color: var(--success) !important;
+            animation: correctPulse 0.6s ease;
+        }
+        .quiz-option.wrong {
+            background: var(--error) !important;
+            color: white !important;
+            border-color: var(--error) !important;
+            animation: shake 0.5s ease;
+        }
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .quiz-result {
+            font-size: var(--font-size-lg);
+            font-weight: 700;
+            margin: 14px 0;
+        }
+
+        /* ============ إشعارات Toast ============ */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 700;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            animation: toastIn 0.4s ease, toastOut 0.4s ease 2.5s forwards;
+            opacity: 0;
+            font-family: var(--font-main);
+            max-width: 90vw;
+            text-align: center;
+        }
+        @keyframes toastIn {
+            to { opacity: 1; }
+        }
+        @keyframes toastOut {
+            to { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+        }
+
+        /* ============ مودال ============ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal {
+            background: var(--card);
+            padding: 30px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 998;
+            background: var(--card);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .connection-status.online { color: var(--success); }
+        .connection-status.offline { color: var(--error); }
+
+        .blocked-badge {
+            background: var(--error);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .active-badge {
+            background: var(--success);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .muted-notice {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255,0,0,0.1);
+            border-radius: var(--radius-xs);
+            margin: 10px 0;
+            color: var(--error);
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+        }
+
+        /* ============ Responsive ============ */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+                padding: 10px 6px;
+            }
+            .sidebar .menu-item span {
+                display: none;
+            }
+            .sidebar .menu-item {
+                justify-content: center;
+                padding: 10px;
+                font-size: 20px;
+            }
+            .msg {
+                max-width: 85%;
+            }
+            .quiz-options {
+                grid-template-columns: 1fr;
+            }
+            .topbar .brand span {
+                font-size: 16px;
+            }
+            .row {
+                flex-direction: column;
+            }
+            .row input, .row select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ شاشة تسجيل الدخول ============ -->
+    <div class="login-container" id="loginScreen">
+        <div class="login-card">
+            <div class="logo">🏰</div>
+            <div class="title-ar">عائلة منصر</div>
+            <div class="title-de">DEUTSCHFAMILIE</div>
+            <div class="subtitle">منصة العائلة الذكية لتعلم الألمانية</div>
+            
+            <div class="input-group">
+                <label>👤 اسم المستخدم</label>
+                <input type="text" id="loginName" placeholder="أدخل اسمك" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>🔒 كلمة المرور</label>
+                <input type="password" id="loginPassword" placeholder="كلمة المرور">
+            </div>
+            <div class="error-msg" id="loginError"></div>
+            <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">
+                🚀 دخول
+            </button>
+            
+            <div style="margin-top:20px;padding:15px;background:rgba(201,169,110,0.1);border-radius:12px;font-size:12px;color:var(--text-light);">
+                <strong>🔑 بيانات الدخول الافتراضية:</strong><br>
+                المدير: admin | كلمة المرور: monser2024<br>
+                <small>⚠️ يرجى تغيير كلمة المرور بعد الدخول</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ التطبيق الرئيسي ============ -->
+    <div class="app-container" id="appScreen">
+        <!-- الشريط العلوي -->
+        <div class="topbar">
+            <div class="brand">
+                <span>🏰 عائلة منصر</span>
+                <span class="badge" id="userBadge">عضو</span>
+            </div>
+            <div class="topbar-icons">
+                <button class="icon-btn" onclick="toggleDarkMode()" title="الوضع الليلي">🌙</button>
+                <button class="icon-btn" id="changePasswordBtn" onclick="showChangePasswordModal()" title="تغيير كلمة المرور">🔑</button>
+                <button class="icon-btn" onclick="handleLogout()" title="خروج">🚪</button>
+            </div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="main-content">
+            <!-- القائمة الجانبية -->
+            <div class="sidebar" id="sidebar">
+                <div class="menu-item active" onclick="showTab('chat')">💬 <span>الدردشة</span></div>
+                <div class="menu-item" onclick="showTab('quiz')">🧪 <span>اختبارات</span></div>
+                <div class="menu-item" onclick="showTab('dictionary')">📖 <span>القاموس</span></div>
+                <div class="menu-item admin-only" id="adminMenuBtn" style="display:none;" onclick="showTab('admin')">⚙️ <span>الإدارة</span></div>
+                <div class="menu-item admin-only" id="adminSettingsBtn" style="display:none;" onclick="showTab('settings')">🎨 <span>تخصيص الواجهة</span></div>
+            </div>
+
+            <!-- منطقة الدردشة -->
+            <div class="chat-area" id="chatTab">
+                <div class="chat-messages" id="chatMessages"></div>
+                <div id="mutedNotice" class="muted-notice" style="display:none;">
+                    🔇 تم كتمك من قبل المدير - لا يمكنك إرسال رسائل حالياً
+                </div>
+                <div class="chat-input-area" id="chatInputArea">
+                    <input type="file" id="fileInput" style="display:none" accept="image/*,audio/*" onchange="sendFile()">
+                    <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="إرسال صورة أو صوت">📎</button>
+                    <button class="icon-btn" id="recordBtn" onclick="toggleRecording()" title="تسجيل صوتي">🎤</button>
+                    <textarea id="messageInput" placeholder="اكتب رسالتك بالألمانية أو العربية..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+
+            <!-- منطقة الاختبارات -->
+            <div class="content-panel" id="quizTab" style="display:none;">
+                <div class="quiz-card" id="quizCard">
+                    <h3>🧪 اختبار الكلمات</h3>
+                    <p>اختر الترجمة الصحيحة للكلمة:</p>
+                    <div class="word" id="quizWord">---</div>
+                    <div class="quiz-options" id="quizOptions"></div>
+                    <div class="quiz-result" id="quizResult"></div>
+                    <button class="btn btn-gold" onclick="newQuiz()">🔄 سؤال جديد</button>
+                    <p style="margin-top:10px;font-size:14px;">⭐ نقاطك: <strong id="pointsDisplay">0</strong></p>
+                </div>
+            </div>
+
+            <!-- منطقة القاموس -->
+            <div class="content-panel" id="dictionaryTab" style="display:none;">
+                <h2>📖 قاموس العائلة</h2>
+                <div class="row" style="margin-bottom:16px;">
+                    <input type="text" id="dictSearch" placeholder="🔍 ابحث عن كلمة..." oninput="loadDictionary()">
+                </div>
+                <div id="dictList"></div>
+            </div>
+
+            <!-- لوحة الإدارة -->
+            <div class="content-panel" id="adminTab" style="display:none;">
+                <h2>⚙️ لوحة تحكم المدير</h2>
+                
+                <div class="card">
+                    <h3>➕ إضافة عضو جديد</h3>
+                    <div class="row">
+                        <input type="text" id="newMemberName" placeholder="اسم العضو">
+                        <input type="password" id="newMemberPassword" placeholder="كلمة المرور">
+                        <button class="btn btn-primary btn-sm" onclick="addMember()">إضافة</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>👥 أعضاء العائلة</h3>
+                    <div id="membersList"></div>
+                </div>
+
+                <div class="card">
+                    <h3>💬 إعدادات المراسلة</h3>
+                    <div class="row">
+                        <label>
+                            <input type="checkbox" id="allowAllChat" checked onchange="toggleGlobalChat()">
+                            السماح للجميع بالمراسلة
+                        </label>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-light);margin-top:8px;">
+                        عند إلغاء التفعيل، لن يتمكن أي عضو من إرسال رسائل
+                    </p>
+                </div>
+            </div>
+
+            <!-- لوحة تخصيص الواجهة -->
+            <div class="content-panel" id="settingsTab" style="display:none;">
+                <h2>🎨 تخصيص واجهة التطبيق</h2>
+                
+                <div class="card">
+                    <h3>🎨 ألوان الواجهة</h3>
+                    <div class="color-picker">
+                        <label>
+                            اللون الرئيسي
+                            <input type="color" id="primaryColor" value="#1B3A5C" onchange="updateThemePreview()">
+                        </label>
+                        <label>
+                            اللون الذهبي
+                            <input type="color" id="goldColor" value="#C9A96E" onchange="updateThemePreview()">
+                        </label>
+                        <label>
+                            الخلفية
+                            <input type="color" id="bgColor" value="#F9F7F3" onchange="updateThemePreview()">
+                        </label>
+                        <label>
+                            البطاقات
+                            <input type="color" id="cardColor" value="#FFFFFF" onchange="updateThemePreview()">
+                        </label>
+                        <label>
+                            النص
+                            <input type="color" id="textColor" value="#2C2C2C" onchange="updateThemePreview()">
+                        </label>
+                    </div>
+                    <button class="btn btn-gold btn-sm" onclick="saveThemeSettings()">💾 حفظ التخصيص</button>
+                    <button class="btn btn-outline btn-sm" onclick="resetTheme()">🔄 إعادة للافتراضي</button>
+                </div>
+
+                <div class="card">
+                    <h3>📝 إعدادات أخرى</h3>
+                    <div class="row" style="margin-bottom:10px;">
+                        <label>
+                            <input type="checkbox" id="enableEncryption" checked onchange="toggleEncryption()">
+                            تفعيل تشفير الرسائل
+                        </label>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-light);">
+                        عند التفعيل، جميع الرسائل ستكون مشفرة في قاعدة البيانات
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ مودال تغيير كلمة المرور ============ -->
+    <div class="modal-overlay" id="changePasswordModal" style="display:none;">
+        <div class="modal">
+            <h3 style="color:var(--primary);margin-bottom:20px;">🔑 تغيير كلمة المرور</h3>
+            <div class="input-group">
+                <label>كلمة المرور الحالية</label>
+                <input type="password" id="currentPassword" placeholder="أدخل كلمة المرور الحالية">
+            </div>
+            <div class="input-group">
+                <label>كلمة المرور الجديدة</label>
+                <input type="password" id="newPassword" placeholder="أدخل كلمة المرور الجديدة">
+            </div>
+            <div class="input-group">
+                <label>تأكيد كلمة المرور الجديدة</label>
+                <input type="password" id="confirmPassword" placeholder="أعد إدخال كلمة المرور الجديدة">
+            </div>
+            <div class="error-msg" id="passwordError"></div>
+            <div style="display:flex;gap:10px;margin-top:20px;">
+                <button class="btn btn-primary btn-sm" onclick="changePassword()">💾 حفظ</button>
+                <button class="btn btn-outline btn-sm" onclick="closeChangePasswordModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- حالة الاتصال -->
+    <div class="connection-status online" id="connectionStatus">🟢 متصل</div>
+
+    <!-- إشعار -->
+    <div class="toast" id="toast" style="display:none;"></div>
+
+    <script>
+        // ==================== إعداد Firebase ====================
+        const firebaseConfig = {
+            databaseURL: "https://famile-fd7a3-default-rtdb.firebaseio.com/"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ==================== إعداد OpenRouter API ====================
+        const OPENROUTER_API_KEY = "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";
+        const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+        // ==================== مفتاح التشفير الرئيسي ====================
+        const ENCRYPTION_SECRET = "MONSER_FAMILY_SECURE_KEY_2024_X7K9";
+
+        // ==================== المتغيرات العامة ====================
+        let currentUser = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let activeListeners = {};
+        let globalChatEnabled = true;
+        let encryptionEnabled = true;
+
+        // ==================== دوال التشفير ====================
+        function encryptData(data) {
+            if (!encryptionEnabled) return typeof data === 'string' ? data : JSON.stringify(data);
+            
+            const dataString = typeof data === 'string' ? data : JSON.stringify(data);
+            try {
+                return CryptoJS.AES.encrypt(dataString, ENCRYPTION_SECRET).toString();
+            } catch (e) {
+                console.error('Encryption error:', e);
+                return dataString;
+            }
+        }
+
+        function decryptData(encryptedData) {
+            if (!encryptionEnabled) return encryptedData;
+            
+            try {
+                const bytes = CryptoJS.AES.decrypt(encryptedData, ENCRYPTION_SECRET);
+                return bytes.toString(CryptoJS.enc.Utf8);
+            } catch (e) {
+                console.error('Decryption error:', e);
+                return encryptedData;
+            }
+        }
+
+        function encryptMessage(message) {
+            if (!encryptionEnabled) return message;
+            return {
+                encrypted: true,
+                data: encryptData(message)
+            };
+        }
+
+        function decryptMessage(encryptedMessage) {
+            if (!encryptedMessage || !encryptedMessage.encrypted) {
+                return encryptedMessage?.data || encryptedMessage;
+            }
+            return decryptData(encryptedMessage.data);
+        }
+
+        // ==================== تهيئة البيانات ====================
+        async function initializeDefaultData() {
+            try {
+                const membersSnapshot = await database.ref('members').once('value');
+                if (!membersSnapshot.exists()) {
+                    const adminPassword = encryptData('monser2024');
+                    const defaultMembers = {
+                        'admin': {
+                            name: 'admin',
+                            password: adminPassword,
+                            role: 'admin',
+                            is_blocked: false,
+                            is_muted: false,
+                            points: 0,
+                            created_at: new Date().toISOString()
+                        },
+                        'أحمد': {
+                            name: 'أحمد',
+                            password: encryptData('1234'),
+                            role: 'member',
+                            is_blocked: false,
+                            is_muted: false,
+                            points: 0,
+                            created_at: new Date().toISOString()
+                        },
+                        'سارة': {
+                            name: 'سارة',
+                            password: encryptData('1234'),
+                            role: 'member',
+                            is_blocked: false,
+                            is_muted: false,
+                            points: 0,
+                            created_at: new Date().toISOString()
+                        }
+                    };
+                    await database.ref('members').set(defaultMembers);
+                }
+
+                const dictSnapshot = await database.ref('dictionary').once('value');
+                if (!dictSnapshot.exists()) {
+                    const defaultDictionary = {
+                        'Haus': { word_de: 'Haus', word_ar: 'منزل', added_by: 'admin' },
+                        'Schule': { word_de: 'Schule', word_ar: 'مدرسة', added_by: 'admin' },
+                        'Familie': { word_de: 'Familie', word_ar: 'عائلة', added_by: 'admin' },
+                        'Lernen': { word_de: 'Lernen', word_ar: 'يتعلم', added_by: 'admin' },
+                        'Sprache': { word_de: 'Sprache', word_ar: 'لغة', added_by: 'admin' },
+                        'Hallo': { word_de: 'Hallo', word_ar: 'مرحباً', added_by: 'admin' },
+                        'Danke': { word_de: 'Danke', word_ar: 'شكراً', added_by: 'admin' },
+                        'Bitte': { word_de: 'Bitte', word_ar: 'من فضلك/عفواً', added_by: 'admin' },
+                        'Guten Morgen': { word_de: 'Guten Morgen', word_ar: 'صباح الخير', added_by: 'admin' },
+                        'Gute Nacht': { word_de: 'Gute Nacht', word_ar: 'ليلة سعيدة', added_by: 'admin' }
+                    };
+                    await database.ref('dictionary').set(defaultDictionary);
+                }
+
+                // إعدادات عامة
+                const settingsSnapshot = await database.ref('settings').once('value');
+                if (!settingsSnapshot.exists()) {
+                    await database.ref('settings').set({
+                        global_chat_enabled: true,
+                        encryption_enabled: true,
+                        theme: {
+                            primary: '#1B3A5C',
+                            gold: '#C9A96E',
+                            bg: '#F9F7F3',
+                            card: '#FFFFFF',
+                            text: '#2C2C2C'
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Initialization error:', error);
+            }
+        }
+
+        // ==================== تحميل الإعدادات ====================
+        async function loadSettings() {
+            try {
+                const snapshot = await database.ref('settings').once('value');
+                const settings = snapshot.val();
+                if (settings) {
+                    globalChatEnabled = settings.global_chat_enabled !== false;
+                    encryptionEnabled = settings.encryption_enabled !== false;
+                    
+                    if (settings.theme) {
+                        applyTheme(settings.theme);
+                    }
+                    
+                    document.getElementById('allowAllChat').checked = globalChatEnabled;
+                    document.getElementById('enableEncryption').checked = encryptionEnabled;
+                }
+            } catch (error) {
+                console.error('Load settings error:', error);
+            }
+        }
+
+        function applyTheme(theme) {
+            if (!theme) return;
+            document.documentElement.style.setProperty('--primary', theme.primary || '#1B3A5C');
+            document.documentElement.style.setProperty('--gold', theme.gold || '#C9A96E');
+            document.documentElement.style.setProperty('--bg', theme.bg || '#F9F7F3');
+            document.documentElement.style.setProperty('--card', theme.card || '#FFFFFF');
+            document.documentElement.style.setProperty('--text', theme.text || '#2C2C2C');
+            
+            // تحديث ألوان pickers
+            document.getElementById('primaryColor').value = theme.primary || '#1B3A5C';
+            document.getElementById('goldColor').value = theme.gold || '#C9A96E';
+            document.getElementById('bgColor').value = theme.bg || '#F9F7F3';
+            document.getElementById('cardColor').value = theme.card || '#FFFFFF';
+            document.getElementById('textColor').value = theme.text || '#2C2C2C';
+        }
+
+        // ==================== تسجيل الدخول ====================
+        async function handleLogin() {
+            const loginBtn = document.getElementById('loginBtn');
+            const name = document.getElementById('loginName').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            if (!name || !password) {
+                showLoginError('❌ املأ جميع الحقول');
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<span class="loading-spinner"></span> جاري الدخول...';
+
+            try {
+                const snapshot = await database.ref('members/' + name).once('value');
+                const member = snapshot.val();
+
+                if (!member) {
+                    showLoginError('❌ الاسم غير موجود');
+                    resetLoginButton(loginBtn);
+                    return;
+                }
+
+                if (member.is_blocked) {
+                    showLoginError('🚫 تم حظر حسابك من قبل المدير');
+                    resetLoginButton(loginBtn);
+                    return;
+                }
+
+                // فك تشفير كلمة المرور المخزنة
+                const storedPassword = decryptData(member.password);
+                if (storedPassword !== password) {
+                    showLoginError('❌ كلمة المرور غير صحيحة');
+                    resetLoginButton(loginBtn);
+                    return;
+                }
+
+                document.getElementById('loginError').style.display = 'none';
+                currentUser = member;
+                currentUser.name = name;
+
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appScreen').style.display = 'flex';
+                document.getElementById('userBadge').textContent = member.role === 'admin' ? '👑 مدير' : '👤 ' + name;
+
+                // إظهار أزرار المدير
+                if (member.role === 'admin') {
+                    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'flex');
+                }
+
+                // تحميل الإعدادات
+                await loadSettings();
+
+                // بدء المستمعين
+                startAllListeners();
+                
+                // تحميل المحتوى
+                loadMessages();
+                loadMembers();
+                loadDictionary();
+                newQuiz();
+                
+                // تحديث حالة كتم الصوت
+                updateMuteStatus();
+
+                showToast('👋 أهلاً بك يا ' + name + '!');
+
+            } catch (error) {
+                console.error('Login error:', error);
+                showLoginError('❌ حدث خطأ في الاتصال بقاعدة البيانات');
+            }
+
+            resetLoginButton(loginBtn);
+        }
+
+        function showLoginError(message) {
+            const errorEl = document.getElementById('loginError');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            errorEl.style.animation = 'none';
+            errorEl.offsetHeight;
+            errorEl.style.animation = 'shake 0.5s ease';
+        }
+
+        function resetLoginButton(btn) {
+            btn.disabled = false;
+            btn.textContent = '🚀 دخول';
+        }
+
+        // ==================== تسجيل الخروج ====================
+        function handleLogout() {
+            stopAllListeners();
+            currentUser = null;
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('appScreen').style.display = 'none';
+            document.getElementById('loginName').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').style.display = 'none';
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        }
+
+        // ==================== المستمعون ====================
+        function startAllListeners() {
+            stopAllListeners();
+            
+            // استماع للرسائل
+            activeListeners.messages = database.ref('messages').on('value', (snapshot) => {
+                if (currentUser) loadMessages();
+            });
+
+            // استماع للأعضاء
+            activeListeners.members = database.ref('members').on('value', (snapshot) => {
+                if (currentUser) {
+                    const updatedUser = snapshot.child(currentUser.name).val();
+                    if (updatedUser) {
+                        currentUser = { ...currentUser, ...updatedUser };
+                        updateMuteStatus();
+                    }
+                    
+                    if (isAdminTabVisible()) loadMembers();
+                    document.getElementById('pointsDisplay').textContent = currentUser.points || 0;
+                }
+            });
+
+            // استماع للقاموس
+            activeListeners.dictionary = database.ref('dictionary').on('value', (snapshot) => {
+                if (currentUser && isDictTabVisible()) loadDictionary();
+            });
+
+            // استماع للإعدادات
+            activeListeners.settings = database.ref('settings').on('value', (snapshot) => {
+                const settings = snapshot.val();
+                if (settings) {
+                    globalChatEnabled = settings.global_chat_enabled !== false;
+                    encryptionEnabled = settings.encryption_enabled !== false;
+                    if (settings.theme && currentUser?.role !== 'admin') {
+                        applyTheme(settings.theme);
+                    }
+                    updateMuteStatus();
+                }
+            });
+        }
+
+        function stopAllListeners() {
+            Object.keys(activeListeners).forEach(key => {
+                database.ref(key).off('value', activeListeners[key]);
+            });
+            activeListeners = {};
+        }
+
+        function updateMuteStatus() {
+            const mutedNotice = document.getElementById('mutedNotice');
+            const chatInputArea = document.getElementById('chatInputArea');
+            
+            if (!currentUser) return;
+            
+            const isMuted = currentUser.is_muted || !globalChatEnabled;
+            
+            if (isMuted) {
+                mutedNotice.style.display = 'block';
+                chatInputArea.style.opacity = '0.5';
+                chatInputArea.style.pointerEvents = 'none';
+                document.getElementById('messageInput').disabled = true;
+                document.getElementById('sendBtn').disabled = true;
+            } else {
+                mutedNotice.style.display = 'none';
+                chatInputArea.style.opacity = '1';
+                chatInputArea.style.pointerEvents = 'auto';
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function isAdminTabVisible() {
+            return document.getElementById('adminTab').style.display === 'block';
+        }
+
+        function isDictTabVisible() {
+            return document.getElementById('dictionaryTab').style.display === 'block';
+        }
+
+        // ==================== الدردشة ====================
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const text = input.value.trim();
+            
+            if (!text || !currentUser) return;
+            
+            if (currentUser.is_muted) {
+                showToast('🔇 لا يمكنك إرسال رسائل حالياً');
+                return;
+            }
+            
+            if (!globalChatEnabled) {
+                showToast('🔇 المراسلة معطلة حالياً من قبل المدير');
+                return;
+            }
+
+            sendBtn.disabled = true;
+            const msgId = Date.now();
+            
+            // تشفير الرسالة
+            const encryptedMessage = encryptMessage(text);
+            
+            const msg = {
+                id: msgId,
+                sender: currentUser.name,
+                message: encryptedMessage,
+                type: 'text',
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            try {
+                await database.ref('messages/' + msgId).set(msg);
+                input.value = '';
+                scrollToBottom();
+                detectAndAddGermanWords(text);
+                
+                // ترجمة تلقائية
+                autoTranslateMessage(msgId, text);
+                
+            } catch (error) {
+                console.error('Send message error:', error);
+                showToast('❌ فشل إرسال الرسالة');
+            }
+
+            sendBtn.disabled = false;
+            input.focus();
+        }
+
+        async function sendFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file || !currentUser) return;
+            
+            if (currentUser.is_muted || !globalChatEnabled) {
+                showToast('🔇 لا يمكنك إرسال ملفات حالياً');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const msgId = Date.now();
+                const msg = {
+                    id: msgId,
+                    sender: currentUser.name,
+                    message: encryptMessage(''),
+                    type: file.type.startsWith('image/') ? 'image' : 'audio',
+                    file_url: e.target.result,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                };
+
+                try {
+                    await database.ref('messages/' + msgId).set(msg);
+                    scrollToBottom();
+                } catch (error) {
+                    console.error('Send file error:', error);
+                    showToast('❌ فشل إرسال الملف');
+                }
+            };
+            reader.readAsDataURL(file);
+            fileInput.value = '';
+        }
+
+        function toggleRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                document.getElementById('recordBtn').textContent = '🎤';
+                document.getElementById('recordBtn').style.background = '';
+                return;
+            }
+
+            if (currentUser.is_muted || !globalChatEnabled) {
+                showToast('🔇 لا يمكنك التسجيل حالياً');
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onload = async function(e) {
+                        const msgId = Date.now();
+                        const msg = {
+                            id: msgId,
+                            sender: currentUser.name,
+                            message: encryptMessage(''),
+                            type: 'audio',
+                            file_url: e.target.result,
+                            timestamp: firebase.database.ServerValue.TIMESTAMP
+                        };
+                        
+                        try {
+                            await database.ref('messages/' + msgId).set(msg);
+                            scrollToBottom();
+                        } catch (error) {
+                            console.error('Send audio error:', error);
+                            showToast('❌ فشل إرسال التسجيل الصوتي');
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+                    stream.getTracks().forEach(t => t.stop());
+                };
+                mediaRecorder.start();
+                document.getElementById('recordBtn').textContent = '⏹️';
+                document.getElementById('recordBtn').style.background = 'var(--error)';
+                showToast('🎤 جاري التسجيل... اضغط مرة أخرى للإيقاف');
+            }).catch(() => {
+                showToast('⚠️ لا يمكن الوصول للميكروفون');
+            });
+        }
+
+        async function loadMessages() {
+            try {
+                const snapshot = await database.ref('messages').orderByChild('timestamp').limitToLast(50).once('value');
+                const messages = snapshot.val() || {};
+                
+                const container = document.getElementById('chatMessages');
+                const messagesArray = Object.values(messages).sort((a, b) => {
+                    return (a.timestamp || 0) - (b.timestamp || 0);
+                });
+
+                container.innerHTML = messagesArray.map(msg => {
+                    const isMine = msg.sender === (currentUser ? currentUser.name : '');
+                    const time = msg.timestamp ? 
+                        new Date(msg.timestamp).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : 
+                        '';
+                    
+                    let displayMessage = '';
+                    if (msg.type === 'text') {
+                        // فك تشفير الرسالة
+                        displayMessage = decryptMessage(msg.message);
+                    }
+                    
+                    let content = '';
+                    if (msg.type === 'image') {
+                        content = `<img src="${msg.file_url}" alt="صورة" onclick="window.open(this.src)" loading="lazy">`;
+                    } else if (msg.type === 'audio') {
+                        content = `<audio controls src="${msg.file_url}"></audio>`;
+                    } else {
+                        content = escapeHtml(displayMessage);
+                    }
+
+                    const translationDiv = msg.translation ? 
+                        `<div class="translation-box">🌐 ${escapeHtml(msg.translation)}</div>` : '';
+
+                    const actions = msg.type === 'text' ? `
+                    <div class="msg-actions">
+                      <button onclick="translateMsg('${msg.id}')" id="trBtn-${msg.id}">🌐 ترجم</button>
+                      <button onclick="correctMsg('${msg.id}')" id="corrBtn-${msg.id}">✅ صحح</button>
+                    </div>` : '';
+
+                    return `
+                    <div class="msg ${isMine ? 'mine' : 'other'}">
+                      <div class="sender">${msg.sender}</div>
+                      ${content}
+                      ${translationDiv}
+                      ${actions}
+                      <div class="time">${time}</div>
+                    </div>`;
+                }).join('');
+
+                if (messagesArray.length === 0) {
+                    container.innerHTML = '<div class="system-msg">👋 لا توجد رسائل بعد. ابدأ المحادثة مع عائلتك بالألمانية!</div>';
+                }
+            } catch (error) {
+                console.error('Load messages error:', error);
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatMessages');
+            setTimeout(() => { 
+                container.scrollTop = container.scrollHeight; 
+            }, 100);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==================== OpenRouter API ====================
+        async function callOpenRouterAPI(text, action) {
+            let systemPrompt = '';
+            let userPrompt = '';
+
+            if (action === 'translate') {
+                systemPrompt = 'أنت مترجم محترف بين العربية والألمانية. ترجم النص التالي. إذا كان بالعربية ترجمه للألمانية، وإذا كان بالألمانية ترجمه للعربية. أعد الترجمة فقط دون أي شرح.';
+                userPrompt = text;
+            } else if (action === 'correct') {
+                systemPrompt = 'أنت مدقق لغوي للغة الألمانية. صحح النص الألماني التالي نحوياً وإملائياً. إذا كان النص صحيحاً، أعد نفس النص دون تغيير. أعد التصحيح فقط دون أي شرح.';
+                userPrompt = text;
+            }
+
+            try {
+                const response = await fetch(OPENROUTER_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+                        'HTTP-Referer': window.location.origin,
+                        'X-Title': 'DeutschFamilie App'
+                    },
+                    body: JSON.stringify({
+                        model: 'google/gemini-2.0-flash-001',
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userPrompt }
+                        ],
+                        temperature: 0.3,
+                        max_tokens: 200
+                    })
+                });
+
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+
+                const data = await response.json();
+                return data.choices[0].message.content.trim();
+            } catch (error) {
+                console.error('OpenRouter API error:', error);
+                return action === 'translate' ? '[ترجمة غير متوفرة حالياً]' : null;
+            }
+        }
+
+        async function autoTranslateMessage(msgId, text) {
+            try {
+                const translation = await callOpenRouterAPI(text, 'translate');
+                if (translation && !translation.includes('[')) {
+                    await database.ref('messages/' + msgId + '/translation').set(translation);
+                }
+            } catch (error) {
+                console.error('Auto translation error:', error);
+            }
+        }
+
+        async function translateMsg(msgId) {
+            const btn = document.getElementById('trBtn-' + msgId);
+            if (!btn || btn.disabled) return;
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                const snapshot = await database.ref('messages/' + msgId).once('value');
+                const msg = snapshot.val();
+                if (!msg) return;
+
+                let textToTranslate = '';
+                if (msg.type === 'text') {
+                    textToTranslate = decryptMessage(msg.message);
+                }
+                
+                if (!textToTranslate) {
+                    showToast('⚠️ لا توجد رسالة للترجمة');
+                    return;
+                }
+
+                if (msg.translation) {
+                    showToast('🌐 ' + msg.translation);
+                    return;
+                }
+
+                const translation = await callOpenRouterAPI(textToTranslate, 'translate');
+                if (translation && !translation.includes('[')) {
+                    await database.ref('messages/' + msgId + '/translation').set(translation);
+                    showToast('🌐 الترجمة: ' + translation);
+                } else {
+                    showToast('⚠️ الترجمة غير متوفرة حالياً');
+                }
+            } catch (error) {
+                console.error('Translation error:', error);
+                showToast('❌ فشلت الترجمة');
+            }
+
+            btn.disabled = false;
+            btn.textContent = '🌐 ترجم';
+        }
+
+        async function correctMsg(msgId) {
+            const btn = document.getElementById('corrBtn-' + msgId);
+            if (!btn || btn.disabled) return;
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                const snapshot = await database.ref('messages/' + msgId).once('value');
+                const msg = snapshot.val();
+                if (!msg || msg.type !== 'text') return;
+
+                let textToCheck = decryptMessage(msg.message);
+                
+                const isGerman = /[äöüßÄÖÜ]/.test(textToCheck) || 
+                    /^(der|die|das|ich|du|er|sie|es|wir|ihr|sie|und|oder|aber|weil|dass|nicht|ein|eine|einen|mit|auf|für|von|zu|im|am|zum|zur|bei|nach|aus|um|durch|gegen|ohne|bis|entlang|hinter|neben|über|unter|vor|zwischen)\b/i.test(textToCheck);
+
+                if (!isGerman) {
+                    showToast('ℹ️ التصحيح النحوي متاح فقط للنصوص الألمانية');
+                    return;
+                }
+
+                const correction = await callOpenRouterAPI(textToCheck, 'correct');
+                if (correction) {
+                    if (correction.trim() === textToCheck.trim()) {
+                        showToast('✅ الجملة صحيحة نحوياً! أحسنت.');
+                    } else {
+                        showToast('✅ التصحيح: ' + correction);
+                    }
+                }
+            } catch (error) {
+                console.error('Correction error:', error);
+                showToast('❌ فشل التصحيح');
+            }
+
+            btn.disabled = false;
+            btn.textContent = '✅ صحح';
+        }
+
+        function detectAndAddGermanWords(text) {
+            const germanWords = text.match(/\b[A-ZÄÖÜ][a-zäöüß]+\b/g);
+            if (germanWords) {
+                germanWords.forEach(async (word) => {
+                    try {
+                        const snapshot = await database.ref('dictionary/' + word).once('value');
+                        if (!snapshot.exists()) {
+                            await database.ref('dictionary/' + word).set({
+                                word_de: word,
+                                word_ar: '[?] ' + word,
+                                added_by: currentUser ? currentUser.name : 'system'
+                            });
+                        }
+                    } catch (error) {
+                        console.error('Add word error:', error);
+                    }
+                });
+            }
+        }
+
+        // ==================== القاموس ====================
+        async function loadDictionary() {
+            try {
+                const snapshot = await database.ref('dictionary').once('value');
+                const dictionary = snapshot.val() || {};
+                const search = (document.getElementById('dictSearch')?.value || '').toLowerCase();
+                
+                let words = Object.values(dictionary);
+                if (search) {
+                    words = words.filter(w =>
+                        w.word_de.toLowerCase().includes(search) || 
+                        w.word_ar.includes(search)
+                    );
+                }
+
+                const container = document.getElementById('dictList');
+                if (container) {
+                    container.innerHTML = words.length > 0 ? words.map(w => `
+                      <div class="member-card">
+                        <div>
+                          <strong style="color:var(--primary)">${w.word_de}</strong>
+                          <span style="margin:0 8px;">↔</span>
+                          <strong style="color:var(--gold)">${w.word_ar}</strong>
+                        </div>
+                        <span style="font-size:11px;opacity:0.6;">بواسطة: ${w.added_by || '---'}</span>
+                      </div>
+                    `).join('') : '<p style="text-align:center;color:var(--text-light);">لا توجد نتائج</p>';
+                }
+            } catch (error) {
+                console.error('Load dictionary error:', error);
+            }
+        }
+
+        // ==================== الاختبارات ====================
+        async function newQuiz() {
+            try {
+                const snapshot = await database.ref('dictionary').once('value');
+                const dictionary = snapshot.val() || {};
+                const words = Object.values(dictionary);
+                
+                if (words.length < 4) {
+                    document.getElementById('quizWord').textContent = 'أضف كلمات للقاموس أولاً';
+                    document.getElementById('quizOptions').innerHTML = '';
+                    return;
+                }
+
+                const shuffled = [...words].sort(() => Math.random() - 0.5);
+                const correct = shuffled[0];
+                const options = [correct, ...shuffled.slice(1, 4)].sort(() => Math.random() - 0.5);
+
+                document.getElementById('quizWord').textContent = correct.word_de;
+                document.getElementById('quizResult').textContent = '';
+                document.getElementById('quizOptions').innerHTML = options.map(opt => `
+                  <div class="quiz-option" onclick="checkAnswer(this, '${opt.word_ar.replace(/'/g, "\\'")}', '${correct.word_ar.replace(/'/g, "\\'")}')">
+                    ${opt.word_ar}
+                  </div>
+                `).join('');
+                
+                document.getElementById('pointsDisplay').textContent = currentUser ? (currentUser.points || 0) : 0;
+            } catch (error) {
+                console.error('New quiz error:', error);
+            }
+        }
+
+        async function checkAnswer(el, selected, correct) {
+            const allOptions = document.querySelectorAll('.quiz-option');
+            allOptions.forEach(o => o.style.pointerEvents = 'none');
+
+            if (selected === correct) {
+                el.classList.add('correct');
+                document.getElementById('quizResult').textContent = '🎉 ممتاز! إجابة صحيحة!';
+                document.getElementById('quizResult').style.color = 'var(--success)';
+                
+                if (currentUser) {
+                    const newPoints = (currentUser.points || 0) + 10;
+                    currentUser.points = newPoints;
+                    
+                    try {
+                        await database.ref('members/' + currentUser.name + '/points').set(newPoints);
+                        document.getElementById('pointsDisplay').textContent = newPoints;
+                    } catch (error) {
+                        console.error('Update points error:', error);
+                    }
+                }
+            } else {
+                el.classList.add('wrong');
+                document.getElementById('quizResult').textContent = '😔 خطأ! الصحيح: ' + correct;
+                document.getElementById('quizResult').style.color = 'var(--error)';
+                
+                allOptions.forEach(o => {
+                    if (o.textContent.trim() === correct) o.classList.add('correct');
+                });
+            }
+
+            setTimeout(() => {
+                allOptions.forEach(o => o.style.pointerEvents = 'auto');
+                newQuiz();
+            }, 2000);
+        }
+
+        // ==================== الإدارة ====================
+        async function loadMembers() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            
+            try {
+                const snapshot = await database.ref('members').once('value');
+                const members = snapshot.val() || {};
+                
+                const container = document.getElementById('membersList');
+                container.innerHTML = Object.values(members).map(m => {
+                    const isCurrentUser = m.name === currentUser.name;
+                    return `
+                    <div class="member-card">
+                        <div>
+                            <span class="name">${m.role === 'admin' ? '👑 ' : '👤 '}${m.name}</span>
+                            <span style="font-size:11px;opacity:0.6;margin-right:8px;">(${m.role}) - نقاط: ${m.points || 0}</span>
+                            <span style="margin-right:5px;">
+                                ${m.is_blocked ? '<span class="blocked-badge">🚫 محظور</span>' : '<span class="active-badge">🟢 نشط</span>'}
+                                ${m.is_muted ? '<span class="blocked-badge">🔇 مكتوم</span>' : ''}
+                            </span>
+                        </div>
+                        <div class="actions">
+                            ${!isCurrentUser ? `
+                                <button class="btn btn-sm btn-danger" onclick="toggleBlock('${m.name}')">
+                                    ${m.is_blocked ? '✅ فك الحظر' : '🚫 حظر'}
+                                </button>
+                                <button class="btn btn-sm btn-warning" onclick="toggleMute('${m.name}')" style="background:var(--warning);color:white;">
+                                    ${m.is_muted ? '🔊 إلغاء الكتم' : '🔇 كتم'}
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteMember('${m.name}')">🗑️ حذف</button>
+                            ` : '<span style="font-size:11px;">أنت المدير</span>'}
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (error) {
+                console.error('Load members error:', error);
+            }
+        }
+
+        async function addMember() {
+            if (currentUser.role !== 'admin') return;
+            
+            const name = document.getElementById('newMemberName').value.trim();
+            const password = document.getElementById('newMemberPassword').value.trim();
+            
+            if (!name || !password) return showToast('⚠️ املأ جميع الحقول');
+            if (password.length < 4) return showToast('⚠️ كلمة المرور يجب أن تكون 4 أحرف على الأقل');
+
+            try {
+                const snapshot = await database.ref('members/' + name).once('value');
+                if (snapshot.exists()) return showToast('⚠️ الاسم موجود بالفعل');
+
+                // تشفير كلمة المرور قبل التخزين
+                const encryptedPassword = encryptData(password);
+                
+                await database.ref('members/' + name).set({
+                    name: name,
+                    password: encryptedPassword,
+                    role: 'member',
+                    is_blocked: false,
+                    is_muted: false,
+                    points: 0,
+                    created_at: new Date().toISOString()
+                });
+
+                document.getElementById('newMemberName').value = '';
+                document.getElementById('newMemberPassword').value = '';
+                showToast('✅ تمت إضافة ' + name + ' بنجاح');
+            } catch (error) {
+                console.error('Add member error:', error);
+                showToast('❌ فشل إضافة العضو');
+            }
+        }
+
+        async function toggleBlock(name) {
+            if (currentUser.role !== 'admin') return;
+            
+            try {
+                const snapshot = await database.ref('members/' + name + '/is_blocked').once('value');
+                const isBlocked = snapshot.val() || false;
+                await database.ref('members/' + name + '/is_blocked').set(!isBlocked);
+                showToast(!isBlocked ? '🚫 تم حظر ' + name : '✅ تم فك حظر ' + name);
+            } catch (error) {
+                console.error('Toggle block error:', error);
+                showToast('❌ فشل تحديث حالة العضو');
+            }
+        }
+
+        async function toggleMute(name) {
+            if (currentUser.role !== 'admin') return;
+            
+            try {
+                const snapshot = await database.ref('members/' + name + '/is_muted').once('value');
+                const isMuted = snapshot.val() || false;
+                await database.ref('members/' + name + '/is_muted').set(!isMuted);
+                showToast(!isMuted ? '🔇 تم كتم ' + name : '🔊 تم إلغاء كتم ' + name);
+            } catch (error) {
+                console.error('Toggle mute error:', error);
+                showToast('❌ فشل تحديث حالة الكتم');
+            }
+        }
+
+        async function deleteMember(name) {
+            if (currentUser.role !== 'admin') return;
+            if (name === 'admin') return showToast('⚠️ لا يمكن حذف المدير');
+            
+            if (!confirm('هل أنت متأكد من حذف ' + name + '؟ سيتم حذف جميع رسائله أيضاً.')) return;
+            
+            try {
+                await database.ref('members/' + name).remove();
+                
+                // حذف رسائل العضو
+                const messagesSnapshot = await database.ref('messages').once('value');
+                const messages = messagesSnapshot.val() || {};
+                
+                const deletePromises = [];
+                for (const [key, msg] of Object.entries(messages)) {
+                    if (msg.sender === name) {
+                        deletePromises.push(database.ref('messages/' + key).remove());
+                    }
+                }
+                await Promise.all(deletePromises);
+                
+                showToast('🗑️ تم حذف ' + name + ' وجميع رسائله');
+            } catch (error) {
+                console.error('Delete member error:', error);
+                showToast('❌ فشل حذف العضو');
+            }
+        }
+
+        async function toggleGlobalChat() {
+            if (currentUser.role !== 'admin') return;
+            
+            const enabled = document.getElementById('allowAllChat').checked;
+            globalChatEnabled = enabled;
+            
+            try {
+                await database.ref('settings/global_chat_enabled').set(enabled);
+                showToast(enabled ? '✅ تم تفعيل المراسلة للجميع' : '🔇 تم تعطيل المراسلة للجميع');
+            } catch (error) {
+                console.error('Toggle chat error:', error);
+                showToast('❌ فشل تحديث إعدادات المراسلة');
+            }
+        }
+
+        async function toggleEncryption() {
+            if (currentUser.role !== 'admin') return;
+            
+            const enabled = document.getElementById('enableEncryption').checked;
+            
+            if (!enabled) {
+                if (!confirm('⚠️ هل أنت متأكد من تعطيل التشفير؟ هذا سيجعل الرسائل مرئية في قاعدة البيانات.')) {
+                    document.getElementById('enableEncryption').checked = true;
+                    return;
+                }
+            }
+            
+            encryptionEnabled = enabled;
+            
+            try {
+                await database.ref('settings/encryption_enabled').set(enabled);
+                showToast(enabled ? '🔒 تم تفعيل تشفير الرسائل' : '🔓 تم تعطيل تشفير الرسائل');
+            } catch (error) {
+                console.error('Toggle encryption error:', error);
+                showToast('❌ فشل تحديث إعدادات التشفير');
+            }
+        }
+
+        // ==================== تخصيص الواجهة ====================
+        function updateThemePreview() {
+            const primary = document.getElementById('primaryColor').value;
+            const gold = document.getElementById('goldColor').value;
+            const bg = document.getElementById('bgColor').value;
+            const card = document.getElementById('cardColor').value;
+            const text = document.getElementById('textColor').value;
+            
+            document.documentElement.style.setProperty('--primary', primary);
+            document.documentElement.style.setProperty('--gold', gold);
+            document.documentElement.style.setProperty('--bg', bg);
+            document.documentElement.style.setProperty('--card', card);
+            document.documentElement.style.setProperty('--text', text);
+        }
+
+        async function saveThemeSettings() {
+            if (currentUser.role !== 'admin') return;
+            
+            const theme = {
+                primary: document.getElementById('primaryColor').value,
+                gold: document.getElementById('goldColor').value,
+                bg: document.getElementById('bgColor').value,
+                card: document.getElementById('cardColor').value,
+                text: document.getElementById('textColor').value
+            };
+            
+            try {
+                await database.ref('settings/theme').set(theme);
+                showToast('💾 تم حفظ تخصيص الواجهة بنجاح');
+            } catch (error) {
+                console.error('Save theme error:', error);
+                showToast('❌ فشل حفظ التخصيص');
+            }
+        }
+
+        async function resetTheme() {
+            if (currentUser.role !== 'admin') return;
+            
+            const defaultTheme = {
+                primary: '#1B3A5C',
+                gold: '#C9A96E',
+                bg: '#F9F7F3',
+                card: '#FFFFFF',
+                text: '#2C2C2C'
+            };
+            
+            try {
+                await database.ref('settings/theme').set(defaultTheme);
+                applyTheme(defaultTheme);
+                showToast('🔄 تم إعادة الواجهة للافتراضي');
+            } catch (error) {
+                console.error('Reset theme error:', error);
+                showToast('❌ فشل إعادة التخصيص');
+            }
+        }
+
+        // ==================== تغيير كلمة المرور ====================
+        function showChangePasswordModal() {
+            document.getElementById('changePasswordModal').style.display = 'flex';
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('passwordError').style.display = 'none';
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('changePasswordModal').style.display = 'none';
+        }
+
+        async function changePassword() {
+            const currentPass = document.getElementById('currentPassword').value.trim();
+            const newPass = document.getElementById('newPassword').value.trim();
+            const confirmPass = document.getElementById('confirmPassword').value.trim();
+            const errorEl = document.getElementById('passwordError');
+            
+            if (!currentPass || !newPass || !confirmPass) {
+                errorEl.textContent = '⚠️ املأ جميع الحقول';
+                errorEl.style.display = 'block';
+                return;
+            }
+            
+            if (newPass.length < 4) {
+                errorEl.textContent = '⚠️ كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل';
+                errorEl.style.display = 'block';
+                return;
+            }
+            
+            if (newPass !== confirmPass) {
+                errorEl.textContent = '⚠️ كلمة المرور الجديدة غير متطابقة';
+                errorEl.style.display = 'block';
+                return;
+            }
+            
+            try {
+                // التحقق من كلمة المرور الحالية
+                const storedPassword = decryptData(currentUser.password);
+                if (storedPassword !== currentPass) {
+                    errorEl.textContent = '❌ كلمة المرور الحالية غير صحيحة';
+                    errorEl.style.display = 'block';
+                    return;
+                }
+                
+                // تشفير وحفظ كلمة المرور الجديدة
+                const encryptedNewPassword = encryptData(newPass);
+                await database.ref('members/' + currentUser.name + '/password').set(encryptedNewPassword);
+                
+                closeChangePasswordModal();
+                showToast('🔑 تم تغيير كلمة المرور بنجاح');
+            } catch (error) {
+                console.error('Change password error:', error);
+                errorEl.textContent = '❌ فشل تغيير كلمة المرور';
+                errorEl.style.display = 'block';
+            }
+        }
+
+        // ==================== التنقل ====================
+        function showTab(tab) {
+            document.querySelectorAll('.sidebar .menu-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('chatTab').style.display = tab === 'chat' ? 'flex' : 'none';
+            document.getElementById('quizTab').style.display = tab === 'quiz' ? 'block' : 'none';
+            document.getElementById('dictionaryTab').style.display = tab === 'dictionary' ? 'block' : 'none';
+            document.getElementById('adminTab').style.display = tab === 'admin' ? 'block' : 'none';
+            
+            const settingsTab = document.getElementById('settingsTab');
+            if (settingsTab) {
+                settingsTab.style.display = tab === 'settings' ? 'block' : 'none';
+            }
+
+            const menuItems = document.querySelectorAll('.sidebar .menu-item');
+            const tabMap = { chat: 0, quiz: 1, dictionary: 2, admin: 3, settings: 4 };
+            if (tabMap[tab] !== undefined && menuItems[tabMap[tab]]) {
+                menuItems[tabMap[tab]].classList.add('active');
+            }
+
+            if (tab === 'admin') loadMembers();
+            if (tab === 'dictionary') loadDictionary();
+            if (tab === 'quiz') newQuiz();
+            if (tab === 'settings') loadSettings();
+        }
+
+        // ==================== الوضع الليلي ====================
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            const btn = document.querySelector('.icon-btn[title="الوضع الليلي"]');
+            if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('darkMode', isDark);
+        }
+
+        // ==================== الإشعارات ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            toast.style.animation = 'none';
+            toast.offsetHeight;
+            toast.style.animation = 'toastIn 0.4s ease, toastOut 0.4s ease 3s forwards';
+            toast.style.opacity = '1';
+        }
+
+        // ==================== بدء التشغيل ====================
+        window.onload = async function() {
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.body.classList.add('dark-mode');
+                const btn = document.querySelector('.icon-btn[title="الوضع الليلي"]');
+                if (btn) btn.textContent = '☀️';
+            }
+
+            try {
+                await initializeDefaultData();
+                console.log('✅ Firebase initialized successfully with encryption');
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+            }
+
+            // مراقبة حالة الاتصال
+            const connectedRef = database.ref(".info/connected");
+            connectedRef.on("value", (snap) => {
+                const status = document.getElementById('connectionStatus');
+                if (snap.val() === true) {
+                    status.textContent = '🟢 متصل';
+                    status.className = 'connection-status online';
+                } else {
+                    status.textContent = '🔴 غير متصل - جاري إعادة الاتصال...';
+                    status.className = 'connection-status offline';
+                }
+            });
+
+            // إغلاق المودال عند النقر خارجه
+            window.onclick = function(event) {
+                const modal = document.getElementById('changePasswordModal');
+                if (event.target === modal) {
+                    closeChangePasswordModal();
+                }
+            };
+        };
+    </script>
+</body>
+</html>
